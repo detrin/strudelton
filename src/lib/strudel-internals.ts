@@ -14,8 +14,11 @@ import {
   getAudioContext,
   getSuperdoughAudioController,
   resetGlobalEffects,
+  setAudioContext,
+  setSuperdoughAudioController,
   soundMap,
   superdough,
+  type Hap,
 } from '@strudel/web';
 import * as strudel from '@strudel/web';
 import { softClipCurve } from '@/lib/soft-clip';
@@ -135,3 +138,44 @@ export const playEvent = (
   time: number,
   duration: number,
 ) => superdough(value, time, duration);
+
+/**
+ * Makes this page's Strudel render instead of play: every sound from now
+ * on goes into an offline context of `seconds`, computed as fast as the
+ * machine can by `startRendering()`. For a page that only renders (the
+ * export frame, lib/export): call it before Strudel starts, and never in
+ * the app's own page, whose nodes belong to the live context.
+ */
+export function renderingContext(seconds: number, sampleRate: number) {
+  const context = new OfflineAudioContext(
+    2,
+    Math.ceil(seconds * sampleRate),
+    sampleRate,
+  );
+  setAudioContext(context);
+  // Strudel builds its output (orbits, effects, master) on first use, in
+  // the context current then: forget any built before.
+  setSuperdoughAudioController(null);
+  return context;
+}
+
+/**
+ * Schedules one event of a pattern at `time` (seconds on the audio
+ * clock), as the scheduler would; resolves once its sound is loaded.
+ */
+export function scheduleHap(
+  hap: Hap,
+  time: number,
+  duration: number,
+  cps: number,
+  cycle: number,
+) {
+  hap.ensureObjectValue();
+  return superdough(
+    hap.value as Record<string, unknown>,
+    time,
+    duration,
+    cps,
+    cycle,
+  );
+}

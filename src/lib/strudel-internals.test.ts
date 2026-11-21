@@ -20,6 +20,8 @@ describe("Strudel's internals", () => {
       'getSuperdoughAudioController',
       'loadWorklets',
       'resetGlobalEffects',
+      'setAudioContext',
+      'setSuperdoughAudioController',
       'soundMap',
       'superdough',
     ])

@@ -20,7 +20,13 @@ const hubUrl = (app) =>
   `${app.replace(/^http/, 'ws').replace(/\/$/, '')}/__bridge?role=agent`;
 const TIMEOUT_MS = 10_000;
 // A long recording takes the tab a while to encode and send.
-const SLOW = { record_stop: 120_000, import_take: 60_000, tune_take: 60_000 };
+const SLOW = {
+  record_stop: 120_000,
+  import_take: 60_000,
+  tune_take: 60_000,
+  // A long, heavy song renders for minutes.
+  export_wav: 1_800_000,
+};
 const CONNECT_MS = 1500;
 const NOT_RUNNING =
   `Strudelton is not running at ${APP_URLS.join(' or ')}. ` +
@@ -277,6 +283,37 @@ tool(
     await mkdir(dirname(file), { recursive: true });
     await writeFile(file, Buffer.from(base64, 'base64'));
     return { file, bytes };
+  },
+);
+tool(
+  'export_wav',
+  'Render the song to a WAV file offline, from its first bar: computed without playing, so it has no glitches however heavy the song is, and usually faster than real time. Playback in the app is not touched. Returns the file path.',
+  {
+    bars: z
+      .number()
+      .optional()
+      .describe(
+        'How many bars. Default: the whole arrangement (the longest Arrange node), or 16.',
+      ),
+    tail: z
+      .number()
+      .optional()
+      .describe(
+        'Seconds kept after the last bar for reverb and delay (default 3).',
+      ),
+    path: z
+      .string()
+      .optional()
+      .describe(
+        'Where to save (absolute, or relative to the strudelton repo). Default: recordings/ in the Library folder (~/.strudelton).',
+      ),
+  },
+  async ({ path, ...options }) => {
+    const { name, bars, bytes, base64 } = await call('export_wav', options);
+    const file = resolve(path ?? join(libraryRoot(), 'recordings', name));
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, Buffer.from(base64, 'base64'));
+    return { file, bars, bytes };
   },
 );
 tool(

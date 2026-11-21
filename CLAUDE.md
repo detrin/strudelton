@@ -77,7 +77,8 @@ samples instead of pasting them), `new_patch`, `auto_arrange` (old name `tidy`),
 `set_node`, `set_enabled`, `set_muted`, `set_solo`, `set_tempo`,
 `set_launch`, `play`, `stop`, `record_start`, `record_stop` (the tab sends
 the WAV as base64; the server writes it, default
-`~/.strudelton/recordings/`), `add_annotation`, `list_sounds`,
+`~/.strudelton/recordings/`), `export_wav` (the song rendered offline,
+see Playback and Strudel), `add_annotation`, `list_sounds`,
 `list_presets`, `insert_preset`, `preview_preset`, `save_preset`,
 `delete_preset`, `list_takes`, `tune_take`, `import_take` (a sound file
 becomes a take), `list_progressions`, `preview_progression`,
@@ -204,6 +205,16 @@ least-movement voicings, roots in octave 2); preview and insert in
   crush) before the engine evaluates: Strudel loads them on the first
   mousedown only, and without them those lines play silently, logged as a
   plain console line (`e2e/no-click.spec.ts`).
+
+- `lib/export/`: Export to WAV (the download icon, `export_wav`) renders
+  the song offline, so a song too heavy to play live comes out without
+  glitches. It runs in a hidden frame of its own (`render.html`), because Strudel keeps one
+  audio context and one node pool per page: `renderingContext()` makes
+  that page's Strudel an `OfflineAudioContext`. `render.ts` hands events
+  over half a second ahead of the offline clock (`suspend`/`resume`), as
+  live playback does: with the whole song in the graph at once, 80 bars
+  took over ten minutes instead of under one. The file goes through
+  `masterOutput()`'s limiter like the speakers (`e2e/export.spec.ts`).
 
 ## Tests that find bugs
 

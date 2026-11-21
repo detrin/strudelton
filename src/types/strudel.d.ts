@@ -14,7 +14,8 @@ declare module '@strudel/web' {
   };
 
   export function initStrudel(): Promise<StrudelSession>;
-  export function evaluate(code: string): Promise<unknown>;
+  /** Evaluates song code; `autoplay` false sets the pattern without starting. */
+  export function evaluate(code: string, autoplay?: boolean): Promise<unknown>;
   export function hush(): void;
   export function noteToMidi(note: string): number;
   /** Parses mini-notation into a pattern. */
@@ -43,6 +44,12 @@ declare module '@strudel/web' {
     whole?: { begin: { valueOf(): number } };
     part: { begin: { valueOf(): number } };
     value: unknown;
+    /** The length of `whole`, in cycles. */
+    duration: { valueOf(): number };
+    /** Whether this fragment holds the event's start (only those sound). */
+    hasOnset(): boolean;
+    /** Makes `value` a controls object (`{ s: 'bd' }`); throws if it can't. */
+    ensureObjectValue(): void;
   };
   /** Plays patterns at the same time. */
   export function stack(...patterns: Pattern[]): Pattern;
@@ -50,7 +57,11 @@ declare module '@strudel/web' {
 
   export class Pattern {
     filterHaps(test: (hap: Hap) => boolean): Pattern;
-    queryArc(begin: number, end: number): Hap[];
+    queryArc(
+      begin: number,
+      end: number,
+      controls?: Record<string, unknown>,
+    ): Hap[];
     analyze(id: string | number): Pattern;
     _scope(options?: { id?: string | number }): Pattern;
     _tscope(options?: { id?: string | number }): Pattern;
@@ -68,8 +79,14 @@ declare module '@strudel/web' {
     value: Record<string, unknown>,
     time: number,
     duration: number,
+    cps?: number,
+    cycle?: number,
   ): Promise<void>;
   export function getSuperdoughAudioController(): unknown;
+  /** The context every sound is made in from now on. */
+  export function setAudioContext(context: BaseAudioContext): unknown;
+  /** Replaces Strudel's output; with null, the next sound builds a new one. */
+  export function setSuperdoughAudioController(controller: unknown): unknown;
   export function resetGlobalEffects(): void;
   export function drawTimeScope(
     analyser: AnalyserNode | undefined,

@@ -11,6 +11,7 @@ import { PlayPauseButton } from './play-pause-button';
 import { ErrorPanel } from './error-panel';
 import { LaunchSelect } from './launch-select';
 import { RecordButton } from './record-button';
+import { ExportButton } from './export-button';
 import { MixerButton } from '@/components/mixer/mixer-button';
 import { MidiButton } from './midi-button';
 import { ZoomSlider } from './zoom-slider';
@@ -64,6 +65,7 @@ export function EditorToolbar() {
       >
         <PlayPauseButton />
         <RecordButton />
+        <ExportButton />
         <div className="flex items-baseline gap-1.5">
           <input
             type="number"

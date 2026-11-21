@@ -20,6 +20,15 @@ export default defineConfig(({ mode }) => ({
     // Errors from open tabs, in ~/.strudelton/logs/<date>.jsonl.
     errorLog(),
   ],
+  build: {
+    rollupOptions: {
+      // The app, and the page its WAV export renders in (src/lib/export).
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        render: fileURLToPath(new URL('./render.html', import.meta.url)),
+      },
+    },
+  },
   resolve: {
     alias: [
       {

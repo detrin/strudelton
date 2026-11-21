@@ -37,6 +37,7 @@ import { addLine, currentCode } from '@/lib/library/insert';
 import { readSounds, tagsOfSound } from '@/lib/library/sounds';
 import { hasTags, matches } from '@/lib/library/filter';
 import { base64Of } from '@/lib/base64';
+import { exportWav, songBars } from '@/lib/export/export-wav';
 import { importTake, listTakes, retuneTake } from '@/lib/takes/takes';
 import { PROGRESSIONS } from '@/data/progressions';
 import { realize, type Technique } from '@/lib/chords/theory';
@@ -352,6 +353,23 @@ export const commands: Record<string, (params: Params) => unknown> = {
       );
     return {
       name: recordingName(state().name),
+      bytes: wav.size,
+      base64: await base64Of(wav),
+    };
+  },
+
+  /**
+   * Renders the song offline (no playback, so no glitches); the WAV comes
+   * back as base64 for the server to save.
+   */
+  export_wav: async (params) => {
+    const number = (key: string) =>
+      typeof params[key] === 'number' ? (params[key] as number) : undefined;
+    const bars = number('bars') ?? songBars(state().song.nodes);
+    const wav = await exportWav({ bars, tail: number('tail') });
+    return {
+      name: recordingName(state().name),
+      bars,
       bytes: wav.size,
       base64: await base64Of(wav),
     };
