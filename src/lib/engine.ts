@@ -8,9 +8,12 @@
 import '@/lib/strudel-scope';
 import { initStrudel, evaluate, hush, type StrudelSession } from '@strudel/web';
 import {
+  DEFAULT_CEILING,
   audioContext,
+  currentCeiling,
   ensureWorklets,
   masterOutput,
+  setCeiling,
 } from '@/lib/strudel-internals';
 import { setSchedulerNow } from '@/lib/strudel-clock';
 import { loadSamples } from '@/data/samples';
@@ -77,10 +80,19 @@ async function evaluateAudio(ready: Promise<StrudelSession>, pattern: string) {
   const code = tagAnalysers(tagPunchcards(pattern));
   // While playing, an edit may wait for the next bar (launch quantization).
   const launch = prepareLaunch(session.scheduler);
-  await collectPunchcards(async () => {
-    await evaluate(code);
-    if (session.state.evalError) throw session.state.evalError;
-  });
+  // The song sets its limiter ceiling as it evaluates (`ceiling(-1)`), or
+  // gets the default; code that fails keeps the last good song's.
+  const ceiling = currentCeiling();
+  setCeiling(DEFAULT_CEILING);
+  try {
+    await collectPunchcards(async () => {
+      await evaluate(code);
+      if (session.state.evalError) throw session.state.evalError;
+    });
+  } catch (error) {
+    setCeiling(ceiling);
+    throw error;
+  }
   launch?.();
   setEvaluatedCode(code);
 }

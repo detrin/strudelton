@@ -200,6 +200,9 @@ least-movement voicings, roots in octave 2); preview and insert in
   the browser's make-up gain trimmed back out, then a soft clip from
   -0.9 dBFS, `lib/soft-clip.ts`, for the transients it lets through): the engine keeps it in
   front of the speakers, and the recorder and master meter listen to it.
+  A song can move the threshold with `ceiling(-0.5)` (dBFS, -24 to -0.1;
+  `strudel-scope.ts`), e.g. to match a track mastered to 0 dBFS; every
+  evaluation starts again from -3 (code that fails keeps the last song's).
   Songs still clip on strudel.cc, which has none (`e2e/limiter.spec.ts`).
   `ensureWorklets()` loads Strudel's audio-worklet effects (distort,
   crush) before the engine evaluates: Strudel loads them on the first

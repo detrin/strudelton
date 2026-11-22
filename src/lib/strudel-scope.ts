@@ -1,5 +1,5 @@
 import { Pattern, drawTimeScope } from '@strudel/web';
-import { analyserById } from '@/lib/strudel-internals';
+import { analyserById, setCeiling } from '@/lib/strudel-internals';
 Pattern.prototype._scope = function ({ id = 1 } = {}) {
   return this.analyze(id);
 };
@@ -24,6 +24,12 @@ for (const name of visuals) {
 const scope = globalThis as unknown as Record<string, unknown>;
 scope.sliderWithID ??= (_id: string, value = 0.5) => value;
 scope.slider ??= (value = 0.5) => value;
+// `ceiling(-1)` in a song: where the master limiter starts, in dBFS
+// (default -3). A song mastered hotter than that (peaks at 0) needs it to
+// keep its punch at its loudness. Every evaluation starts from the default.
+scope.ceiling = (db: number) => {
+  setCeiling(db);
+};
 
 export function drawScope(
   ctx: CanvasRenderingContext2D,

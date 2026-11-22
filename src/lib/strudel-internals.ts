@@ -62,52 +62,90 @@ export function masterGain(): GainNode | undefined {
   return controller.output?.destinationGain ?? undefined;
 }
 
-const limiters = new WeakMap<GainNode, GainNode>();
-const THRESHOLD = -3;
 const RATIO = 20;
-// The browser's compressor adds make-up gain (Web Audio spec: 0.6 times the
-// loss at full scale); the trim after it takes that back out, so what is
-// below the threshold comes out exactly as it went in.
-const MAKEUP_DB = 0.6 * -THRESHOLD * (1 - 1 / RATIO);
+/** Where the limiter starts, in dBFS, unless the song says otherwise. */
+export const DEFAULT_CEILING = -3;
+
+/**
+ * The limiter's settings for a ceiling (dBFS, kept between -24 and -0.1):
+ * the threshold, and the trim after it. The browser's compressor adds
+ * make-up gain (Web Audio spec: 0.6 times the loss at full scale); the
+ * trim takes that back out, so what is below the threshold comes out
+ * exactly as it went in.
+ */
+export function limiterSettings(ceiling: number) {
+  const threshold = Number.isFinite(ceiling)
+    ? Math.min(-0.1, Math.max(-24, ceiling))
+    : DEFAULT_CEILING;
+  const makeupDb = 0.6 * -threshold * (1 - 1 / RATIO);
+  return { threshold, trim: 10 ** (-makeupDb / 20) };
+}
+
+type Limiter = { limiter: DynamicsCompressorNode; level: GainNode };
+const limiters = new WeakMap<GainNode, { out: GainNode } & Limiter>();
+let ceiling = DEFAULT_CEILING;
+let current: Limiter | undefined;
+
+function apply({ limiter, level }: Limiter) {
+  const { threshold, trim } = limiterSettings(ceiling);
+  limiter.threshold.value = threshold;
+  level.gain.value = trim;
+}
+
+/**
+ * Moves the limiter's threshold (dBFS). Songs call it as `ceiling(-1)`;
+ * every evaluation starts again from DEFAULT_CEILING, so it holds for the
+ * song that asks for it only.
+ */
+export function setCeiling(db: number) {
+  ceiling = limiterSettings(db).threshold;
+  if (current) apply(current);
+}
+
+/** The ceiling in force (dBFS). */
+export const currentCeiling = () => ceiling;
 
 /**
  * What the speakers get: Strudel's master through a limiter, so a song
- * louder than full scale doesn't clip (fast, hard knee, 20:1 above
- * -3 dBFS, then a soft clip from -0.9 dBFS for the transients it lets
- * through; below that it passes unchanged). Put in on first use and again after Strudel
- * rebuilds its output; the recorder and the master meter listen here, so
- * they hear what you hear.
+ * louder than full scale doesn't clip (fast, hard knee, 20:1 above the
+ * ceiling, -3 dBFS unless the song sets it, then a soft clip from
+ * -0.9 dBFS for the transients it lets through; below that it passes
+ * unchanged). Put in on first use and again after Strudel rebuilds its
+ * output; the recorder and the master meter listen here, so they hear
+ * what you hear.
  */
 export function masterOutput(): AudioNode | undefined {
   const gain = masterGain();
   if (!gain) return undefined;
-  let trim = limiters.get(gain);
-  if (!trim) {
+  let chain = limiters.get(gain);
+  if (!chain) {
     const limiter = new DynamicsCompressorNode(gain.context, {
-      threshold: THRESHOLD,
       knee: 0,
       ratio: RATIO,
       attack: 0.001,
       release: 0.1,
     });
-    const level = new GainNode(gain.context, {
-      gain: 10 ** (-MAKEUP_DB / 20),
-    });
+    const level = new GainNode(gain.context);
     // The compressor lets a millisecond of a sharp attack through: the
     // last stage rounds it under full scale.
-    trim = new GainNode(gain.context);
-    const ceiling = new WaveShaperNode(gain.context, {
+    const out = new GainNode(gain.context);
+    const clip = new WaveShaperNode(gain.context, {
       curve: softClipCurve(),
     });
     gain.disconnect();
     gain.connect(limiter);
     limiter.connect(level);
-    level.connect(ceiling);
-    ceiling.connect(trim);
-    trim.connect(gain.context.destination);
-    limiters.set(gain, trim);
+    level.connect(clip);
+    clip.connect(out);
+    out.connect(gain.context.destination);
+    chain = { limiter, level, out };
+    limiters.set(gain, chain);
   }
-  return trim;
+  if (current !== chain) {
+    current = chain;
+    apply(chain);
+  }
+  return chain.out;
 }
 
 /** The analyser Strudel feeds for `.analyze(id)`, once it has played. */

@@ -56,3 +56,18 @@ test('a quiet song passes through unchanged', async ({ page }) => {
   expect(peak).toBeGreaterThan(0.07);
   expect(peak).toBeLessThan(0.08);
 });
+
+test('a song can raise its ceiling, and the next song is back at -3 dBFS', async ({
+  page,
+}) => {
+  await play(page, `ceiling(-0.5)\n${LOUD}`);
+  // Limited at -0.5 dBFS (0.94) instead of -3 (0.71), still under full scale.
+  const hot = await masterPeak(page);
+  expect(hot).toBeGreaterThan(0.85);
+  expect(hot).toBeLessThan(0.99);
+
+  await typeCode(page, LOUD);
+  await expect
+    .poll(() => masterPeak(page, 600), { timeout: 8000 })
+    .toBeLessThan(0.8);
+});
