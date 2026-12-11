@@ -616,7 +616,9 @@ def cmd_distance(args):
     within 60 ms (the best one is printed)."""
     def spec(path, a):
         sr, x = load(path)
-        y = x[int(a * sr) : int((a + args.dur) * sr)]
+        start, end = int(a * sr), int((a + args.dur) * sr)
+        # a refined offset can reach before the file's start: pad with silence
+        y = np.pad(x[max(start, 0) : max(end, 0)], (max(-start, 0), 0))
         hop = int(sr * 0.0234375)
         fr, _, z = stft(y, sr, nperseg=2048, noverlap=2048 - hop)
         pw = np.abs(z) ** 2

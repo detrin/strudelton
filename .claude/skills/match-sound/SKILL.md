@@ -119,8 +119,26 @@ song.wav --bpm B --t0 T --n 32` gives per 16th the note, its strongest
     partial above 2.5 kHz as a multiple of the note, that partial's level re
     the note, and the step's level. Write the remake's patterns from these
     columns (notes, `fmh`, `fm`, `gain` per step).
+13. A processed voice (hard-tuned lead with harmonies, a vocoder or "vocal
+    synth" sound): separate the vocal first, in a venv of its own with
+    `pip install demucs` (torch is in the 3.11 site-packages), then
+    `python -m demucs -n htdemucs_ft -o sep song.wav` (about 15 s for a
+    song). On the stem, `voice_synth.py` (next to `sound_match.py`) finds the
+    notes per 32nd (up to three at once), reads each note's harmonics off the
+    recording and writes a wavetable (`wt_*`, one 2048-sample frame per note
+    per step) and a `.strudel` file: each note is one wavetable voice that
+    sweeps through its frames (`wt` + `wtenv`, linear), plus breath as white
+    noise in four bands. Put the table in `~/.strudelton/takes/` (served at
+    `/__library/takes/`), never in the repo. On one song this matched the
+    stem to 3.0 dB (`distance`) with 90% of frames on the same note, live
+    and offline alike. A hap per step instead of a sweep restarts the
+    oscillator every 32nd and flutters; one vowel table played at any note
+    (formants kept) scored 5.7 dB: playable, but vowels change inside notes.
 
-Clues seen so far: notes exactly on equal temperament with instant jumps
+Clues seen so far: two notes a fourth or fifth apart that share one
+spectral envelope (the same level at the same frequency, the harmony about
+5 dB down) are most likely a harmony made from the same voice (a
+harmonizer or a vocoder fed by it) rather than a second take; notes exactly on equal temperament with instant jumps
 are a hard-tuned vocal; harmonic strengths that change from note to note
 mean a voice (fixed formants), the same strengths a synth; a brick-wall
 cut in the spectrum is a filter or sample-rate reduction; tones high up
