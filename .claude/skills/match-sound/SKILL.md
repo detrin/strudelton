@@ -168,6 +168,27 @@ song.wav --bpm B --t0 T --n 32` gives per 16th the note, its strongest
     and played in Strudel with an 808 under them. On one song 4 bars came to
     2.4 dB `distance` against the mix, where synthesis from parts got 5.3
     and random breath noise could not close the gap. Reverb made it worse.
+16. Then scale the transcription to the whole song and measure there, not
+    only in the window you tuned on: gains, reverb and the parts' shapes
+    fitted on 4 bars did not hold elsewhere (one song: 12.5 dB over the whole
+    song against 5.2 in the window). What changed the number, in order:
+    - Transcribe every note the voice is copied onto per 32nd, not "the
+      strongest note that is not the carrier": that rule turned leakage into
+      a jumpy fake melody where the voice held a chord. Fit each step's
+      spectrum (0-4 kHz) as a non-negative sum of harmonic combs, notes 24-80
+      (include the bass range, or the growl's dense harmonics become false
+      notes), and keep notes at 0.5 of the strongest or more.
+    - Run it on the vocal and "other" stems summed: held, voice-derived parts
+      land in "other", and gating them by the lead left whole sections silent.
+    - Measure a growl's harmonics per bass note (it was flat over harmonics
+      1-4 with dips at 5 and 7, the same on every note) instead of assuming
+      "the voice frame at bass pitch", which fell 20 dB by harmonic 5.
+    - One EQ curve for the voice from the median band error, then reverb
+      (decays of about 40 dB in 0.7 s at phrase ends): 12.5 -> 8.0 dB.
+      Read the error per 8 bars and per band (frame loudness removed) to see
+      which of these is next, and fit gains by coordinate descent in dB with
+      a bound: Powell on log gains stuck at 0 or ran a part to +55 dB to use
+      its leakage as broadband filler.
 
 Clues seen so far: two notes a fourth or fifth apart that share one
 spectral envelope (the same level at the same frequency, the harmony about
@@ -265,7 +286,9 @@ of the take's bar 1 minus the original's:
 
 `sm distance song.wav take.wav A DUR --offset O --bpm B` gives one number
 for the whole passage (mean dB difference of the spectrograms, per bar),
-and refines the offset within 60 ms. Use it to choose between two versions;
+and refines the offset within 60 ms. `A` applies to both files: compare a
+take that starts at bar 1 against a cut of the original that does too
+(`ffmpeg -ss T0`), or every frame is off by `A`. Use it to choose between two versions;
 the per-frame `melody` score can prefer a version that sounds further off,
 because it only looks at the strongest note.
 
