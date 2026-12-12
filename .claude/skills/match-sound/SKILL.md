@@ -134,6 +134,21 @@ song.wav --bpm B --t0 T --n 32` gives per 16th the note, its strongest
     and offline alike. A hap per step instead of a sweep restarts the
     oscillator every 32nd and flutters; one vowel table played at any note
     (formants kept) scored 5.7 dB: playable, but vowels change inside notes.
+14. A whole song as a score, not data: split it with demucs, then write each
+    stem as mini-notation strings on one 32nd grid for the whole song
+    (`note(LEAD).slow(STEPS / 32)`, `"a#3@8 ~@2 …"`: no bar splits, no ties
+    lost), chords as one root per bar and a voicing rule, levels per 2 bars,
+    and one `GAPS` mask for the full-band stops. A voice with a vowel table
+    gets a parallel `VOWELS` string held through rests; the frame comes
+    from note and vowel in `withValue` (Strudel 1.3 has no `.as`; URLs in
+    `samples()` take single quotes, double ones are mini-notation). Compare
+    each part alone with its stem by section and octave band before the
+    mix. What mattered on one song: the carrier notes of a harmonizer have
+    their own rhythm (gate each note from the stem; one shared gate put the
+    wrong note on top); breath noise between the harmonics took the
+    spectrogram distance from 11.3 to 8.9 dB; a second harmony voice helped
+    little. The mix came within about 3 dB per band per 22-bar section, and
+    8.5-11.6 dB `distance` (the exact remake of step 13: 3 dB).
 
 Clues seen so far: two notes a fourth or fifth apart that share one
 spectral envelope (the same level at the same frequency, the harmony about
