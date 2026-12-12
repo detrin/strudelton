@@ -189,6 +189,32 @@ song.wav --bpm B --t0 T --n 32` gives per 16th the note, its strongest
       which of these is next, and fit gains by coordinate descent in dB with
       a bound: Powell on log gains stuck at 0 or ran a part to +55 dB to use
       its leakage as broadband filler.
+17. A voice synth is a chain on a recorded voice, so prove the chain on a
+    voice that is not from the track. Tests that sort it out, all measured:
+    - Copies of one voice share its spectral envelope: harmonic levels of a
+      copy against the lead's were 4.5 dB off, a flat envelope 10.6.
+    - Formants kept or not: compare the copy's harmonics with the lead's
+      envelope at the same Hz (kept) and with the lead's harmonic of the same
+      number (moved). Clear for big shifts only: a growl 26 semitones down
+      matched the sung note's harmonics 1-5 (formants moved); a copy 7
+      semitones down fitted "kept" better (4.5 against 5.8 dB).
+    - Width and liveliness: stereo side/mid per band, the left/right lag
+      (0 here: not a delay), coherence (0.75: decorrelated copies) and the
+      frame-to-frame level change per band ("flicker", 1.6 dB in the original).
+      Copies doubled 15 cents apart left and right matched the width; a
+      wavetable voice stays at half the flicker above 1 kHz whatever is
+      added (breath, vowel changes, attack), a recorded voice has it.
+      `voice_chain.py VOICE OUT --root PC --chord … --bass …` runs the chain on
+      any recording: hard-tune to the minor scale, copies on a fixed chord
+      (formants kept), the growl on the bass line (not kept), `--double` cents
+      for stereo copies, `--eq` a curve (hz, db) applied to the voice first.
+      Play the files as takes with a sine 808 under them. Judge it against
+      the track by long-term spectrum (third octaves, 40 Hz-16 kHz), width and
+      flicker, since the notes differ. One home recording went from 13.7 to
+      3.4 dB (tone), but only after an EQ fitted from the track's spectrum
+      (+26-30 dB above 6 kHz: the track's voice is far brighter than a raw
+      take); fit that EQ with part levels fixed first, or the fit raises
+      the high copies to fake brightness and drops the 808.
 
 Clues seen so far: two notes a fourth or fifth apart that share one
 spectral envelope (the same level at the same frequency, the harmony about
