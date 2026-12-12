@@ -215,6 +215,11 @@ song.wav --bpm B --t0 T --n 32` gives per 16th the note, its strongest
       (+26-30 dB above 6 kHz: the track's voice is far brighter than a raw
       take); fit that EQ with part levels fixed first, or the fit raises
       the high copies to fake brightness and drops the 808.
+      Text-to-speech works as the voice too (Pocket TTS: `uvx --from
+pocket-tts pocket-tts generate --text … --voice alba`): three voices
+      came to 1.3-2.9 dB tone with the original's flicker (1.5-1.8). Copies
+      raised 6-9 dB by the fit made it far too wide with hard left/right
+      doubles (side/mid +1 dB against -6); `--spread 0.45` brought it to -7.
 
 Clues seen so far: two notes a fourth or fifth apart that share one
 spectral envelope (the same level at the same frequency, the harmony about

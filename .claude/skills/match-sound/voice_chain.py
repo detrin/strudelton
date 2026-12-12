@@ -4,13 +4,14 @@
 #   chord:  the voice copied onto fixed chord notes (ROOT octave 3 + CHORD semitones), formants kept
 #   growl:  the voice copied onto the bass line (one note per 2 bars, ROOT octave 1 + BASS), formants
 #           NOT kept, so its harmonics are the sung note's (the dark growl)
+#   --double C: each copy twice, C cents up and down, left and right; --spread 0-1 how far apart
 # Each piece where sung note and target are constant is shifted by one ratio (rubberband), crossfaded.
 # Writes OUTDIR/{lead,c0,c1,...,growl}.wav and notes.json (bass per bar, sung notes).
 import argparse, json, os, subprocess, tempfile, numpy as np, scipy.io.wavfile as w
 from scipy.signal import resample_poly
 ap = argparse.ArgumentParser(); ap.add_argument('voice'); ap.add_argument('out')
 ap.add_argument('--root', type=int, required=True); ap.add_argument('--chord', default='0,7,12'); ap.add_argument('--bass', default='8,7,0')
-ap.add_argument('--bpm', type=float, default=153.35); ap.add_argument('--eq', default=None); ap.add_argument('--double', type=float, default=0); ap.add_argument('--start', type=float, default=0); ap.add_argument('--dur', type=float, default=1e9)
+ap.add_argument('--bpm', type=float, default=153.35); ap.add_argument('--eq', default=None); ap.add_argument('--double', type=float, default=0); ap.add_argument('--spread', type=float, default=1); ap.add_argument('--start', type=float, default=0); ap.add_argument('--dur', type=float, default=1e9)
 A = ap.parse_args(); os.makedirs(A.out, exist_ok=True)
 sr0, x = w.read(A.voice); x = x.astype(float); x = (x.mean(1) if x.ndim > 1 else x) / 32768
 if sr0 != 44100: x = resample_poly(x, 441, sr0 // 100)
@@ -60,6 +61,7 @@ def render(target, formant, name):
                     subprocess.run(['rubberband', '-q', '-3', '-p', '%.4f' % (s + dc)] + (['-F'] if formant else []) + [d + '/i.wav', d + '/o.wav'], check=True, capture_output=True)
                     _, y = w.read(d + '/o.wav'); ys.append(y.astype(float)[:b - a] / 32768)
                 n_ = min(len(v) for v in ys); y = np.stack([v[:n_] for v in ys], 1) if len(ys) > 1 else np.stack([ys[0], ys[0]], 1)
+                if len(ys) > 1: k_ = (1 + A.spread) / 2; y = np.stack([k_ * y[:, 0] + (1 - k_) * y[:, 1], (1 - k_) * y[:, 0] + k_ * y[:, 1]], 1)
             env = np.ones(len(y)); k = min(fade, len(y) // 2); env[:k] = np.linspace(0, 1, k); env[len(y) - k:] = np.linspace(1, 0, k)
             out[a:a + len(y)] += y * env[:, None]
         i = j
