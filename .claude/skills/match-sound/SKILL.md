@@ -148,7 +148,26 @@ song.wav --bpm B --t0 T --n 32` gives per 16th the note, its strongest
     wrong note on top); breath noise between the harmonics took the
     spectrogram distance from 11.3 to 8.9 dB; a second harmony voice helped
     little. The mix came within about 3 dB per band per 22-bar section, and
-    8.5-11.6 dB `distance` (the exact remake of step 13: 3 dB).
+    8.5-11.6 dB `distance` (the exact remake of step 13: 3 dB). The person
+    heard it as "resembles it, but not much": synthesis from parts missed
+    what the sound is (step 15).
+15. Before synthesizing a "vocal synth", test whether the other parts are
+    the voice itself, transformed. Signs: every stem stops when the voice
+    does (compare stem levels with the voice on and off: -26 vs -75 dB), and
+    a stem's spectrogram wobbles like the voice. Then find the transform: the
+    periodicity of the low part (autocorrelation, 30-200 Hz) against the
+    voice's pitch gives the target notes (here the bass line while the voice
+    held one note); the long-term spectrum of the voice shifted with
+    `rubberband -p K` with and without `-F` says whether formants move (here
+    7 dB off without, 17 with). Remake it from one voice: the lead pulled out
+    of the vocal stem by removing only the other notes' harmonics (keeping
+    only the lead's harmonics loses the breath between them: 3.8 dB against
+    2.4), then copies retuned per piece (constant shift where voice note and
+    target are constant, crossfaded; no realtime map) to the harmony notes
+    and to the bass line, levels by NNLS on STFT magnitudes, saved as takes
+    and played in Strudel with an 808 under them. On one song 4 bars came to
+    2.4 dB `distance` against the mix, where synthesis from parts got 5.3
+    and random breath noise could not close the gap. Reverb made it worse.
 
 Clues seen so far: two notes a fourth or fifth apart that share one
 spectral envelope (the same level at the same frequency, the harmony about
